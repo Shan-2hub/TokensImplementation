@@ -1,50 +1,80 @@
 # Topic 1 — Implement Tokens in Code
 
-Complete Python assessment implementation for real local token counting with three tiktoken encodings, cost estimation, UTF-8-safe truncation, 50,000-word overlapping chunking, and token-versus-character measurement for English, Python code and Tamil.
+A runnable Python assessment project covering local token counts with three real tiktoken encodings, model cost estimation, safe truncation, overlapping token chunks for 50,000 words, and a token-versus-character report for English, Python code, and Tamil.
 
-## Project source
+## Repository contents
 
-Download **[Topic1_Implement_Tokens_Final.zip](./Topic1_Implement_Tokens_Final.zip)**. It contains the complete source folder, pinned requirements, tests, scripts, traces, local run summary, and final PDF report.
+- `token_lab/`: token counting, cost estimation, UTF-8-safe truncation, bounded chunking, chart generation, guardrails, and optional OpenAI API usage comparison.
+- `scripts/`: end-to-end assessment runner, timeout/retry/budget/quarantine evidence, secret scan, and optional API comparison.
+- `tests/`: positive, negative, guardrail, UTF-8, chunking, and real tiktoken checks.
+- `traces/` and `reports/`: submitted execution summary and generated evidence.
+- `web_dashboard.py`: read-only results dashboard and JSON health/evidence endpoints.
+- `render.yaml`: Render Free web service blueprint.
 
-## Submitted Windows validation (26 Dec 2026)
+## Submitted local Windows validation
 
-- Dependency installation: successful (tiktoken==0.12.0, matplotlib==3.10.8, pytest==9.0.2).
-- Local counts for the sample prompt: o200k_base=8, cl100k_base=8, p50k_base=9.
-- gpt-4o-mini reference estimate: 8 input tokens + 200 expected output tokens = USD 0.0001212.
-- Safe truncation result: 100 tokens.
-- 50,000 words: 105 chunks, maximum 800 tokens, 80-token overlap.
-- Chart generated: reports/tokens_vs_characters.png.
-- Guardrails: step cap, timeout, exponential retry, budget rejection, output validation/quarantine, secret scan.
-- Tests: **16 passed in 1.22 seconds**.
-- Optional live API usage comparison: not run; requires OPENAI_API_KEY in the environment.
+The run output provided with the submission (Python 3.11, 26 Dec 2026) confirms:
 
-The terminal evidence is transcribed into Topic1_Implement_Tokens/reports/local_run_summary.json and traces/.
+| Measurement | Result |
+|---|---:|
+| o200k_base sample tokens | 8 |
+| cl100k_base sample tokens | 8 |
+| p50k_base sample tokens | 9 |
+| gpt-4o-mini estimate (8 input + 200 expected output) | USD 0.0001212 |
+| UTF-8-safe truncation budget | 100 tokens |
+| Source length | 50,000 words |
+| Overlapping chunks | 105 |
+| Maximum chunk size | 800 tokens |
+| Overlap target | 80 tokens |
+| Test suite | **16 passed in 1.22s** |
 
-## Run locally (Windows PowerShell)
+The report chart was generated at `reports/tokens_vs_characters.png`. The optional live API comparison was not run; it requires an authorized `OPENAI_API_KEY` environment variable.
 
-    Expand-Archive .\Topic1_Implement_Tokens_Final.zip -DestinationPath .
-    cd .\Topic1_Implement_Tokens
-    python -m venv .venv
-    .\.venv\Scripts\Activate.ps1
-    python -m pip install -r requirements.txt
-    python scripts/run_all.py
-    python scripts/guardrail_evidence.py
-    python scripts/secret_scan.py
-    python -m pytest -q
+Guardrail evidence covers the 3-step hard stop, 50 ms timeout, capped exponential retry (0.25s, 0.5s), token-budget rejection at 101/100, malformed response quarantine without persisting raw content, and a clean hard-coded-secret scan.
+
+## Setup and run (Windows PowerShell)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts/run_all.py
+python scripts/guardrail_evidence.py
+python scripts/secret_scan.py
+python -m pytest -q
+```
+
+The required benchmark is fixed at exactly 50,000 words; the runner rejects a different word count. It writes structured summaries and traces under `reports/` and `traces/`.
+
+## Optional real API usage comparison
+
+Set your key in the shell environment (never in source code), then run:
+
+```powershell
+$env:OPENAI_API_KEY = "your-key"
+python scripts/compare_api_usage.py
+Remove-Item Env:OPENAI_API_KEY
+```
+
+This makes a real API request and may incur provider charges. It is optional. The default project run makes no paid API calls. Provider usage can differ from a local content-only token count because chat framing and provider-side accounting may add tokens.
 
 ## Deployment
 
-The repository's render.yaml defines a free Python web service. It unpacks the source archive, installs the pinned dependencies, runs tests and evidence scripts, and starts the read-only dashboard. Routes:
+The Render blueprint installs the pinned dependencies, runs pytest and all evidence scripts during build, then starts the read-only dashboard.
 
-- / — project dashboard
-- /healthz — health check
-- /api/results — structured validation summary
-- /reports/tokens_vs_characters.png — generated chart (available after the build runner executes)
+- `/` — project dashboard
+- `/healthz` — service health
+- `/api/results` — structured run summary
+- `/reports/tokens_vs_characters.png` — generated chart
 
-## Implementation boundaries
+## Design notes and reflection
 
-The local token counts use the actual tiktoken package. The optional API usage comparison was not executed, so no provider usage fields are claimed. Cost is estimated from the assessment starter price table and is not a live quote. The dashboard displays committed and deployment-generated evidence; it does not make paid API calls or accept arbitrary user prompts.
+Tokens are the practical unit for context limits and model cost, so the implementation counts them before sending a request. It uses the actual tiktoken package rather than character-based approximations and compares three supported encodings. The cost estimator keeps input and expected-output prices separate and validates non-negative integer counts and supported model names. Pricing values are the assessment's reference table, not a live price feed.
 
-## Reflection
+Safe truncation works with token IDs and decoded UTF-8 byte boundaries; it does not return partial multibyte characters. The chunker creates overlapping pieces from a 50,000-word input, validates each returned substring against the token cap, and applies a maximum chunk count to prevent unbounded loops. The visual comparison uses English prose, Python code, and Tamil to show why character count alone is not a reliable measure: punctuation, identifiers, vocabulary coverage, and byte patterns affect tokenization.
 
-This implementation treats tokens as the resource that determines context size and model cost. It uses real encoders rather than character heuristics, separates input and output pricing, and truncates on token boundaries while preserving valid UTF-8. The chunker creates overlaps to retain context across boundaries and verifies that every generated chunk stays under its cap. The measurement report compares English, source code and Tamil because character counts alone are unreliable proxies for model tokenization. Reliability controls make the utilities safer to integrate: bounded step counts, request timeouts, capped exponential retries, token-budget rejection, strict response validation, privacy-preserving quarantine, and secret scanning. Local runs do not require an API key. The live comparison remains optional and must be run with an authorized key stored only in the environment. The current price table is the assessment's reference data and should be reviewed before using the estimate for billing decisions.
+Reliability controls are implemented as code. They include per-request timeouts, limited exponential retries for transient failures, hard step and token limits, strict validation of API usage responses, quarantine records that contain a digest and reason rather than raw model output, and a secret scan for common key patterns. API credentials are read only from environment variables. The submitted Windows run generated the 50k-word chart and passed all 16 tests. The live API comparison was deliberately not run for the evidence bundle; it can be triggered separately using an authorized environment key. A production deployment should use current provider pricing, secret management, rate limiting, and controlled monitoring.
+
+## Scope and limitations
+
+The optional API comparison is not part of the default build. The dashboard presents run evidence and does not provide an authenticated arbitrary-prompt interface. Estimated USD cost depends on the configured reference price table and is not a billing guarantee.
