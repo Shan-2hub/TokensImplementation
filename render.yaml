@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: tokens-implementation
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: python -m zipfile -e Topic1_Implement_Tokens_Final.zip . && python -m pip install -r Topic1_Implement_Tokens/requirements.txt && python -m pytest -q Topic1_Implement_Tokens/tests && python Topic1_Implement_Tokens/scripts/run_all.py && python Topic1_Implement_Tokens/scripts/guardrail_evidence.py && python Topic1_Implement_Tokens/scripts/secret_scan.py
+    startCommand: python Topic1_Implement_Tokens/web_dashboard.py
+    healthCheckPath: /healthz
+    autoDeploy: true
