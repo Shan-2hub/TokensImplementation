@@ -1,0 +1,10 @@
+Environment: Windows / Python 3.11
+Dependencies: tiktoken==0.12.0, matplotlib==3.10.8, pytest==9.0.2
+Encoding counts: o200k_base=8, cl100k_base=8, p50k_base=9
+Cost estimate: USD 0.0001212 (8 input tokens, 200 expected output tokens)
+50,000 words -> 105 overlapping chunks; maximum chunk size 800 tokens; overlap target 80
+Chart generated: reports/tokens_vs_characters.png
+Guardrails: step limit, timeout, retry/backoff, budget rejection and validation quarantine all demonstrated
+Secret scan: no hard-coded API keys detected
+pytest: 16 passed in 1.22s
+Live API comparison: not run (optional; requires OPENAI_API_KEY).
