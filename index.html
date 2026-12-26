@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Token Implementation Lab | Topic 1</title>
+<meta name="description" content="Topic 1 practical token accounting assessment: tiktoken, cost estimates, safe truncation, 50k-word chunking and reliability guardrails.">
+<style>
+:root{color-scheme:dark;--bg:#08111f;--surface:#122239;--surface2:#0d1b2c;--line:#263d58;--text:#eef5ff;--muted:#a5b5cb;--accent:#6bdfc7;--blue:#92bbf8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 82% 0,#163955 0,transparent 32%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif}
+main{max-width:1120px;margin:auto;padding:42px 22px 72px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.status{border:1px solid #2a7063;border-radius:99px;padding:6px 11px;font-size:12px;color:var(--accent)}
+h1{font-size:clamp(38px,7vw,66px);line-height:1.01;letter-spacing:-.04em;max-width:820px;margin:18px 0 14px}
+.lead{max-width:780px;font-size:18px;color:var(--muted)}
+.actions{display:flex;gap:11px;flex-wrap:wrap;margin:25px 0 34px}
+a.btn,button{display:inline-block;border:0;border-radius:10px;padding:11px 16px;background:var(--accent);color:#06211b;font-weight:800;text-decoration:none;cursor:pointer}
+a.secondary{background:#203550;color:var(--text);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px;margin:28px 0}
+.card{padding:19px;border-radius:15px;border:1px solid var(--line);background:linear-gradient(145deg,#172b44,#101d30)}
+.metric{font-size:32px;font-weight:850;letter-spacing:-.04em}.sub{font-size:13px;color:var(--muted)}
+h2{margin:40px 0 13px;font-size:23px;letter-spacing:-.02em}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px}
+.tile{padding:16px;border-radius:13px;background:var(--surface2);border:1px solid var(--line)}
+.tile b{display:block;font-size:15px}.tile p{margin:6px 0;color:var(--muted);font-size:13px}
+.tag{display:inline-block;margin-top:8px;color:var(--accent);font-size:12px}
+.table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.table th,.table td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.table th{color:var(--accent);background:#11243a}.table td{background:#0d1a2b}.table tr:last-child td{border:0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#06101b;border:1px solid var(--line);border-radius:12px;padding:17px;color:#d8e6f7;max-height:480px;overflow:auto}
+.note{border-left:3px solid var(--accent);padding:10px 14px;background:#0d1c2b;color:var(--muted);font-size:13px;margin:22px 0}
+footer{border-top:1px solid var(--line);margin-top:38px;padding-top:20px;font-size:13px;color:var(--muted)}
+@media(max-width:600px){main{padding-top:28px}h1{font-size:42px}.table th,.table td{padding:8px;font-size:12px}}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="eyebrow">Practical LLM engineering · Topic 1</div><span class="status">● Evidence showcase online</span></div>
+<h1>Token Implementation Lab</h1>
+<p class="lead">A practical Python toolkit for measuring token usage, estimating request costs, truncating safely, chunking long documents and understanding how language and code affect tokenization.</p>
+<div class="actions">
+<a class="btn" href="https://github.com/Shan-2hub/TokensImplementation" target="_blank" rel="noopener">View source on GitHub ↗</a>
+<a class="btn secondary" href="https://github.com/Shan-2hub/TokensImplementation/blob/main/README.md">Setup & documentation</a>
+</div>
+<div class="grid">
+<div class="card"><div class="metric">16 / 16</div><div class="sub">Tests passed in submitted Windows run</div></div>
+<div class="card"><div class="metric">50,000</div><div class="sub">Words in chunking benchmark</div></div>
+<div class="card"><div class="metric">105</div><div class="sub">Overlapping chunks produced</div></div>
+<div class="card"><div class="metric">800</div><div class="sub">Maximum tokens per chunk</div></div>
+</div>
+
+<h2>Token counts across encodings</h2>
+<table class="table"><thead><tr><th>Encoding</th><th>Sample prompt tokens</th></tr></thead><tbody>
+<tr><td>o200k_base</td><td>8</td></tr><tr><td>cl100k_base</td><td>8</td></tr><tr><td>p50k_base</td><td>9</td></tr>
+</tbody></table>
+
+<h2>Five assessment tasks</h2>
+<div class="cols">
+<div class="tile"><b>01 · Local token counting</b><p>Real tiktoken encoders for o200k_base, cl100k_base and p50k_base.</p><span class="tag">Sample counts verified</span></div>
+<div class="tile"><b>02 · Cost estimator</b><p>Separate input and output token pricing with model and value validation.</p><span class="tag">Estimated sample cost: $0.0001212</span></div>
+<div class="tile"><b>03 · Safe truncation</b><p>Truncates on token boundaries while preserving complete UTF-8 characters.</p><span class="tag">100-token budget demonstrated</span></div>
+<div class="tile"><b>04 · Overlapping chunking</b><p>Token-bounded chunks generated from a 50,000-word document.</p><span class="tag">105 chunks · 800 token cap · 80 overlap</span></div>
+<div class="tile"><b>05 · Measurement report</b><p>Character and token comparisons for English prose, Python code and Tamil script.</p><span class="tag">Chart generated by the local runner</span></div>
+<div class="tile"><b>Reliability guardrails</b><p>Step limit, timeout, retry with backoff, token-budget rejection, output quarantine and secret scanning.</p><span class="tag">All checks demonstrated</span></div>
+</div>
+
+<h2>Submitted execution evidence</h2>
+<div class="note">These metrics are transcribed from the user's local Windows execution on 26 December 2026. This public page is a read-only showcase: it does not run arbitrary tokenization requests or make paid API calls.</div>
+<table class="table"><tbody>
+<tr><th>Cost example</th><td>8 input + 200 expected output tokens → USD 0.0001212 using the assessment reference price table</td></tr>
+<tr><th>Chunk benchmark</th><td>50,000 words → 105 chunks, maximum chunk size 800 tokens, overlap target 80</td></tr>
+<tr><th>Timeout</th><td>Fired at a configured 50 ms timeout</td></tr>
+<tr><th>Retry</th><td>Recovered on attempt 3 with 0.25 s and 0.50 s backoff</td></tr>
+<tr><th>Token budget</th><td>Rejected 101 tokens against a 100-token maximum</td></tr>
+<tr><th>Output validation</th><td>Invalid API usage payload quarantined; raw payload not persisted</td></tr>
+<tr><th>Secret scan</th><td>No hard-coded API keys detected</td></tr>
+<tr><th>Pytest</th><td>16 passed in 1.22 seconds</td></tr>
+</tbody></table>
+
+<h2>Full run summary</h2>
+<button id="show">Show JSON evidence</button>
+<pre id="evidence" hidden>{
+  "status": "completed",
+  "encoding_counts": {"o200k_base": 8, "cl100k_base": 8, "p50k_base": 9},
+  "cost_estimate_usd": 0.0001212,
+  "truncation_tokens": 100,
+  "source_words": 50000,
+  "chunk_count": 105,
+  "max_chunk_tokens": 800,
+  "overlap_tokens": 80,
+  "guardrails": {
+    "step_limit": "STOPPED at 3",
+    "timeout": "TIMEOUT_FIRED at 0.05 seconds",
+    "retry": "RECOVERED after 3 attempts",
+    "token_budget": "REJECTED at 101 / 100 tokens",
+    "output_validation": "QUARANTINED; raw payload not stored",
+    "secret_scan": "No hard-coded API keys detected"
+  },
+  "pytest": "16 passed in 1.22 seconds",
+  "live_api_comparison": "Not run; optional and requires OPENAI_API_KEY"
+}</pre>
+<footer>Topic 1 · Implement Tokens in Code · Source, scripts, tests and evidence are maintained in the public GitHub repository. The displayed cost uses the assessment's reference price table, not a live provider price quote.</footer>
+</main>
+<script>
+document.getElementById('show').addEventListener('click',function(){const p=document.getElementById('evidence');p.hidden=!p.hidden;this.textContent=p.hidden?'Show JSON evidence':'Hide JSON evidence'});
+</script></body></html>
