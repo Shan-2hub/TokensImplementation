@@ -1,0 +1,39 @@
+{
+  "status": "completed",
+  "environment": "Windows / Python 3.11 (user-submitted run)",
+  "dependency_installation": "successful: tiktoken 0.12.0, matplotlib 3.10.8, pytest 9.0.2",
+  "encoding_counts": {
+    "o200k_base": 8,
+    "cl100k_base": 8,
+    "p50k_base": 9
+  },
+  "cost_estimate": {
+    "model": "gpt-4o-mini",
+    "input_tokens": 8,
+    "expected_output_tokens": 200,
+    "estimated_cost_usd": 0.0001212,
+    "encoding": "o200k_base"
+  },
+  "truncation_tokens": 100,
+  "source_words": 50000,
+  "chunk_count": 105,
+  "maximum_chunk_tokens": 800,
+  "overlap_tokens": 80,
+  "chart": "reports/tokens_vs_characters.png",
+  "runtime_seconds": 41.0031,
+  "live_api_comparison": "not run; optional script requires OPENAI_API_KEY",
+  "guardrails": {
+    "step_limit": "STOPPED at 3",
+    "timeout": "TIMEOUT_FIRED at 0.05 seconds",
+    "retry": "RECOVERED after 3 attempts with 0.25 and 0.5 second delays",
+    "token_budget": "REJECTED request=101 max=100",
+    "output_validation": "QUARANTINED invalid usage.prompt_tokens; raw payload not stored",
+    "secret_scan": "no hard-coded API keys detected"
+  },
+  "tests": {
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 1.22
+  }
+}
